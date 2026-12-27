@@ -4,6 +4,7 @@ services:
             context: './vendor/laravel/sail/runtimes/8.5'
             dockerfile: Dockerfile
             args:
+                NODE_VERSION: '22'
                 WWWGROUP: '${WWWGROUP}'
         image: 'sail-8.5/app'
         extra_hosts:
