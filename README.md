@@ -1,3 +1,76 @@
+# Video Maker
+
+## Local development
+
+Use PHP 8.5.x with PDO SQLite and PDO MySQL, Composer 2.x, Node.js 22.x
+and bundled npm (tested with npm 11). Sail provides PHP and MySQL 8.4.
+For host tools, install [Composer 2](https://getcomposer.org/download/)
+with PHP 8.5 and run `nvm install && nvm use` from this directory.
+
+### Start Sail
+
+On a fresh clone with Docker Compose v2, create a local environment file.
+Keep existing keys on subsequent runs. Set a private local DB_PASSWORD,
+use DB_HOST=mysql and choose a dedicated development database.
+Keep AI credentials empty for tests. LocalStack may require a local token.
+
+```sh
+cp -n .env.example .env
+composer install --no-interaction --prefer-dist
+./vendor/bin/sail build laravel.test
+./vendor/bin/sail up -d
+./vendor/bin/sail node -v
+```
+
+If host PHP is unavailable, replace the Composer command above with
+
+```sh
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/var/www/html" -w /var/www/html laravelsail/php85-composer:latest composer install --no-interaction --prefer-dist
+```
+
+Rebuild existing Sail images to pick up Node 22. Generate an application
+key only for a new environment with an empty APP_KEY. Wait for MySQL to
+be healthy and check the database name before applying migrations.
+
+```sh
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate
+./vendor/bin/sail npm ci
+./vendor/bin/sail npm run dev
+```
+
+### Verification
+
+Run these after installing dependencies. Stop the Vite dev server before
+building. TypeScript resolves Ziggy from Composer's vendor directory.
+
+```sh
+./vendor/bin/sail composer validate --strict
+./vendor/bin/sail composer check-platform-reqs
+./vendor/bin/sail composer audit
+./vendor/bin/sail npm audit
+./vendor/bin/sail npm run build
+./vendor/bin/sail artisan config:clear
+./vendor/bin/sail artisan test
+```
+
+For CI, run the equivalent commands directly with PHP 8.5 and Node 22,
+using a fresh .env and generated key. Skip MySQL migrations and Sail startup.
+PHPUnit uses in-memory SQLite, array cache, sessions and mail, and a sync
+queue. Use Http::fake() for HTTP integrations. SQLite tests do not cover
+MySQL-specific behavior or live AI and storage services.
+
+### Dependency updates
+
+Keep both lock files under version control. Resolve stable releases against
+PHP 8.5.0 and stay on Laravel 12. Preview targeted Composer changes with
+`composer update vendor/package -W -m --dry-run` before repeating without
+`--dry-run`. For npm, update named packages within compatible ranges and
+keep lifecycle scripts disabled as configured in .npmrc. Review lock diffs,
+repeat clean installs, audits, build and tests before submitting changes.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
